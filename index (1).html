@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indo Thai Global</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Lato:wght@100;300;400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;cursor:none}
+
+/* warm amber-gold sky base — never shows black */
+body{background:linear-gradient(180deg,#1a0e04 0%,#3a1a06 30%,#c46010 60%,#e8820a 72%,#d46008 82%,#6a2c04 100%)}
+
+canvas#sky  {position:fixed;inset:0;width:100%;height:100%;z-index:0}
+canvas#field{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+canvas#parts{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+
+#vig{
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse 80% 70% at 50% 55%,
+    transparent 30%,rgba(10,7,2,0.35) 62%,rgba(10,7,2,0.75) 100%);
+}
+#grain{
+  position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:160px;
+}
+
+/* ── UI ── */
+#ui{
+  position:fixed;inset:0;z-index:10;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+
+.welcome-badge{
+  display:flex;align-items:center;gap:14px;
+  margin-bottom:28px;opacity:0;
+  animation:fadeUp 0.9s ease 0.5s forwards;
+}
+.badge-line{width:40px;height:1px;background:rgba(255,210,80,0.5)}
+.badge-text{
+  font-family:'Lato',sans-serif;font-weight:300;
+  font-size:clamp(10px,0.9vw,13px);letter-spacing:0.6em;
+  text-transform:uppercase;color:rgba(255,215,90,0.75);
+}
+
+/* BRAND — much larger, much brighter */
+.brand{text-align:center;line-height:1}
+
+.brand-indo{
+  font-family:'Cinzel',serif;font-weight:400;
+  font-size:clamp(72px,13vw,175px);
+  line-height:0.92;letter-spacing:0.1em;
+  color:#f5eedc;
+  display:block;
+  text-shadow:
+    0 0 40px rgba(255,180,40,0.35),
+    0 0 120px rgba(240,130,10,0.2),
+    0 2px 4px rgba(0,0,0,0.8);
+  opacity:0;animation:fadeUp 1.1s cubic-bezier(0.16,1,0.3,1) 0.7s forwards;
+}
+.brand-thai{
+  font-family:'Cinzel',serif;font-weight:600;
+  font-size:clamp(72px,13vw,175px);
+  line-height:0.92;letter-spacing:0.1em;
+  /* bright gold — clearly visible */
+  color:#f0b020;
+  display:block;
+  text-shadow:
+    0 0 60px rgba(255,180,30,0.65),
+    0 0 140px rgba(220,100,0,0.35),
+    0 2px 4px rgba(0,0,0,0.7);
+  opacity:0;animation:fadeUp 1.1s cubic-bezier(0.16,1,0.3,1) 0.9s forwards;
+}
+.brand-global{
+  font-family:'Lato',sans-serif;font-weight:300;
+  font-size:clamp(12px,1.3vw,17px);letter-spacing:0.9em;
+  text-transform:uppercase;
+  /* much brighter than before */
+  color:rgba(255,210,80,0.72);
+  margin-top:20px;display:block;
+  opacity:0;animation:fadeUp 0.8s ease 1.15s forwards;
+}
+
+.divider{
+  display:flex;align-items:center;gap:18px;
+  margin-top:28px;opacity:0;
+  animation:fadeIn 0.8s ease 1.4s forwards;
+}
+.div-line{width:60px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,195,50,0.55))}
+.div-line.r{background:linear-gradient(90deg,rgba(255,195,50,0.55),transparent)}
+.div-icon{font-size:15px;opacity:0.65;color:#f0c040}
+
+/* ENTER — bright and readable */
+.enter{
+  font-family:'Lato',sans-serif;font-weight:300;
+  font-size:clamp(11px,1.05vw,14px);
+  letter-spacing:0.55em;
+  text-transform:uppercase;
+  /* clearly visible white-warm */
+  color:rgba(255,230,140,0.82);
+  margin-top:18px;
+  text-shadow:0 0 20px rgba(255,180,30,0.5);
+  opacity:0;
+  animation:fadeIn 0.8s ease 1.7s forwards, pulse 2.8s 2.2s ease-in-out infinite;
+}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pulse{
+  0%,100%{opacity:.55;text-shadow:0 0 14px rgba(255,180,30,0.3)}
+  50%{opacity:1;text-shadow:0 0 28px rgba(255,200,60,0.7),0 0 50px rgba(255,160,20,0.3)}
+}
+
+/* cursor */
+#cur{position:fixed;z-index:9999;pointer-events:none;
+  width:9px;height:9px;border-radius:50%;background:#f0b020;
+  transform:translate(-50%,-50%);mix-blend-mode:screen;
+  transition:width .12s,height .12s;will-change:left,top}
+#cur-ring{position:fixed;z-index:9998;pointer-events:none;
+  width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(240,180,40,0.5);
+  transform:translate(-50%,-50%);
+  transition:left .09s ease,top .09s ease}
+
+#flash{position:fixed;inset:0;z-index:19999;pointer-events:none;opacity:0}
+#flash.go{animation:flashOut 1.5s ease forwards}
+@keyframes flashOut{
+  0%{opacity:0}
+  18%{opacity:1;background:#fff8d0}
+  50%{opacity:1;background:#c87010}
+  100%{opacity:1;background:#0e0a04}
+}
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+<canvas id="field"></canvas>
+<canvas id="parts"></canvas>
+<div id="vig"></div>
+<div id="grain"></div>
+
+<div id="ui">
+  <div class="welcome-badge">
+    <div class="badge-line"></div>
+    <div class="badge-text">Welcome</div>
+    <div class="badge-line"></div>
+  </div>
+  <div class="brand">
+    <span class="brand-indo">Indo</span>
+    <span class="brand-thai">Thai</span>
+    <span class="brand-global">Global</span>
+  </div>
+  <div class="divider">
+    <div class="div-line"></div>
+    <div class="div-icon">☀</div>
+    <div class="div-line r"></div>
+  </div>
+  <div class="enter">Click anywhere to enter</div>
+</div>
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<div id="flash"></div>
+
+<script>
+let W = window.innerWidth, H = window.innerHeight;
+let t = 0;
+let mouse  = { x: W*0.5, y: H*0.42 };
+let tgtMx  = W*0.5, tgtMy = H*0.42;
+let exiting = false;
+
+window.addEventListener('resize', () => {
+  W = window.innerWidth; H = window.innerHeight;
+  [skyC,fieldC,partsC].forEach(c => { c.width=W; c.height=H; });
+}, { passive:true });
+
+document.addEventListener('mousemove', e => {
+  tgtMx=e.clientX; tgtMy=e.clientY;
+}, { passive:true });
+
+/* ══════════════════
+   SKY
+══════════════════ */
+const skyC = document.getElementById('sky');
+const sky  = skyC.getContext('2d');
+skyC.width=W; skyC.height=H;
+
+const NUM_RAYS = 26;
+const rays = Array.from({length:NUM_RAYS},(_,i)=>({
+  angle: (i/NUM_RAYS)*Math.PI*2,
+  hw:    0.009+Math.random()*0.026,
+  alpha: 0.03+Math.random()*0.08,
+  len:   0.8+Math.random()*0.7,
+  phase: Math.random()*Math.PI*2,
+  spd:   (0.0003+Math.random()*0.0004)*(Math.random()>0.5?1:-1)
+}));
+
+const shimmerLines = Array.from({length:12},()=>({
+  y:    0.5+Math.random()*0.25,
+  phase: Math.random()*Math.PI*2,
+  spd:  0.6+Math.random()*0.8,
+  alpha: 0.02+Math.random()*0.04
+}));
+
+function drawSky(){
+  sky.clearRect(0,0,W,H);
+
+  /* sky brightness shifts with sun height — higher sun = brighter orange peak */
+  const sunFrac = 1 - Math.min(Math.max(mouse.y / H, 0), 1); // 1=top, 0=bottom
+  const peakL   = Math.round(120 + sunFrac * 50);  // 120–170
+  const peakM   = Math.round(60  + sunFrac * 30);  // 60–90
+
+  /* warm sunset gradient — amber/orange tones, no harsh black */
+  const sg = sky.createLinearGradient(0,0,0,H);
+  sg.addColorStop(0,    '#1c1004');
+  sg.addColorStop(0.15, '#2e1406');
+  sg.addColorStop(0.35, '#5c2408');
+  sg.addColorStop(0.5,  `rgb(168,${peakM},12)`);
+  sg.addColorStop(0.62, `rgb(232,${peakL},10)`);
+  sg.addColorStop(0.7,  `rgb(240,${peakL+15},24)`);
+  sg.addColorStop(0.78, '#c86008');
+  sg.addColorStop(0.88, '#7a3205');
+  sg.addColorStop(1,    '#2a1404');
+  sky.fillStyle=sg; sky.fillRect(0,0,W,H);
+
+  /* sun follows mouse 1:1, clamped to upper 75% of screen so it stays in sky */
+  const sunX = Math.min(Math.max(mouse.x, W*0.05), W*0.95);
+  const sunY = Math.min(Math.max(mouse.y, H*0.06), H*0.75);
+
+  /* rays */
+  sky.save();
+  sky.globalCompositeOperation='screen';
+  rays.forEach(r=>{
+    const a  = r.angle+t*r.spd*60+Math.sin(t*1.2+r.phase)*0.14;
+    const hw = r.hw+Math.sin(t*1.7+r.phase)*0.005;
+    const L  = Math.max(W,H)*r.len;
+    const x1 = sunX+Math.cos(a-hw)*L, y1=sunY+Math.sin(a-hw)*L;
+    const x2 = sunX+Math.cos(a+hw)*L, y2=sunY+Math.sin(a+hw)*L;
+    sky.beginPath(); sky.moveTo(sunX,sunY);
+    sky.lineTo(x1,y1); sky.lineTo(x2,y2); sky.closePath();
+    const rg=sky.createRadialGradient(sunX,sunY,0,sunX,sunY,L);
+    const al=r.alpha*(0.6+Math.sin(t*1.5+r.phase)*0.4);
+    rg.addColorStop(0,  `rgba(255,235,130,${al})`);
+    rg.addColorStop(0.2,`rgba(255,165,45,${al*0.7})`);
+    rg.addColorStop(0.6,`rgba(200,85,8,${al*0.2})`);
+    rg.addColorStop(1,   'rgba(0,0,0,0)');
+    sky.fillStyle=rg; sky.fill();
+  });
+  sky.restore();
+
+  /* sun glow */
+  sky.save();
+  sky.globalCompositeOperation='screen';
+  const sunG=sky.createRadialGradient(sunX,sunY,0,sunX,sunY,W*0.45);
+  sunG.addColorStop(0,   'rgba(255,250,190,0.78)');
+  sunG.addColorStop(0.05,'rgba(255,215,75,0.6)');
+  sunG.addColorStop(0.18,'rgba(245,135,12,0.3)');
+  sunG.addColorStop(0.4, 'rgba(190,65,5,0.12)');
+  sunG.addColorStop(1,    'rgba(0,0,0,0)');
+  sky.fillStyle=sunG; sky.fillRect(0,0,W,H);
+  sky.restore();
+
+  /* warm horizon band — prevents dark edges */
+  sky.save();
+  const hb=sky.createLinearGradient(0,H*0.55,0,H*0.85);
+  hb.addColorStop(0,'rgba(250,150,30,0.0)');
+  hb.addColorStop(0.4,'rgba(200,100,15,0.12)');
+  hb.addColorStop(1,'rgba(100,40,5,0.35)');
+  sky.fillStyle=hb; sky.fillRect(0,H*0.55,W,H*0.3);
+  sky.restore();
+
+  /* heat shimmer */
+  sky.save();
+  sky.globalCompositeOperation='overlay';
+  shimmerLines.forEach(s=>{
+    const y  = s.y*H+Math.sin(t*s.spd+s.phase)*5;
+    const ht = 2+Math.sin(t*s.spd*0.7+s.phase)*1.5;
+    const al = s.alpha*(0.5+Math.sin(t*s.spd*1.3+s.phase)*0.5);
+    const hg = sky.createLinearGradient(0,y,0,y+ht);
+    hg.addColorStop(0,'rgba(255,205,85,0)');
+    hg.addColorStop(0.5,`rgba(255,205,85,${al})`);
+    hg.addColorStop(1,'rgba(255,205,85,0)');
+    sky.fillStyle=hg; sky.fillRect(0,y,W,ht);
+  });
+  sky.restore();
+}
+
+/* ══════════════════
+   FIELD
+══════════════════ */
+const fieldC = document.getElementById('field');
+const fld    = fieldC.getContext('2d');
+fieldC.width=W; fieldC.height=H;
+
+const tufts = Array.from({length:180},()=>({
+  x:      Math.random()*W,
+  baseY:  H*(0.72+Math.random()*0.28),
+  h:      12+Math.random()*48,
+  w:      1+Math.random()*2.5,
+  sway:   Math.random()*Math.PI*2,
+  swaySpd:0.5+Math.random()*1.2,
+  dark:   Math.random()>0.5
+}));
+
+function drawField(){
+  fld.clearRect(0,0,W,H);
+
+  /* horizon ground glow — warm amber, not black */
+  const hg=fld.createLinearGradient(0,H*0.58,0,H);
+  hg.addColorStop(0,  'rgba(180,80,5,0.0)');
+  hg.addColorStop(0.3,'rgba(130,55,4,0.22)');
+  hg.addColorStop(0.7,'rgba(70,28,3,0.55)');
+  hg.addColorStop(1,  'rgba(20,10,2,0.85)');
+  fld.fillStyle=hg; fld.fillRect(0,H*0.58,W,H*0.42);
+
+  /* distant hills — dark amber-brown, not black */
+  fld.beginPath();
+  fld.moveTo(0,H*0.78);
+  fld.bezierCurveTo(W*0.1,H*0.68,W*0.22,H*0.73,W*0.35,H*0.70);
+  fld.bezierCurveTo(W*0.48,H*0.67,W*0.58,H*0.72,W*0.68,H*0.69);
+  fld.bezierCurveTo(W*0.78,H*0.66,W*0.9,H*0.74,W,H*0.76);
+  fld.lineTo(W,H); fld.lineTo(0,H); fld.closePath();
+  fld.fillStyle='#1c1007'; fld.fill();
+
+  /* ground — deep warm brown */
+  fld.beginPath();
+  fld.moveTo(0,H*0.84);
+  fld.bezierCurveTo(W*0.15,H*0.80,W*0.35,H*0.83,W*0.5,H*0.81);
+  fld.bezierCurveTo(W*0.65,H*0.79,W*0.82,H*0.84,W,H*0.82);
+  fld.lineTo(W,H); fld.lineTo(0,H); fld.closePath();
+  fld.fillStyle='#14100a'; fld.fill();
+
+  /* grass — warm dark tones */
+  tufts.forEach(g=>{
+    const sway=Math.sin(t*g.swaySpd+g.sway)*5;
+    fld.save();
+    fld.globalAlpha=g.dark?0.75:0.92;
+    fld.strokeStyle=g.dark?'#1e1408':'#2a1c0c';
+    fld.lineWidth=g.w; fld.lineCap='round';
+    fld.beginPath();
+    fld.moveTo(g.x,g.baseY);
+    fld.quadraticCurveTo(g.x+sway*0.6,g.baseY-g.h*0.5,g.x+sway,g.baseY-g.h);
+    fld.stroke(); fld.restore();
+  });
+}
+
+/* ══════════════════
+   PARTICLES
+══════════════════ */
+const partsC = document.getElementById('parts');
+const pct    = partsC.getContext('2d');
+partsC.width=W; partsC.height=H;
+
+const particles=[];
+
+function spawnDust(x,y){
+  particles.push({type:'dust',
+    x:x||Math.random()*W, y:y||H*(0.65+Math.random()*0.3),
+    vx:(Math.random()-0.5)*0.5, vy:-(0.3+Math.random()*0.9),
+    r:0.6+Math.random()*2.2, life:1,
+    decay:0.004+Math.random()*0.006,
+    hue:25+Math.random()*25});
+}
+function spawnMist(x,y){
+  particles.push({type:'mist',
+    x:x||W*(0.12+Math.random()*0.76), y:y||H*(0.55+Math.random()*0.3),
+    vx:(Math.random()-0.5)*1.2, vy:-(0.15+Math.random()*0.55),
+    r:1.5+Math.random()*4, life:1,
+    decay:0.006+Math.random()*0.007});
+}
+function spawnPowder(x,y){
+  particles.push({type:'powder',
+    x:x||W*(0.3+Math.random()*0.4), y:y||H*(0.6+Math.random()*0.25),
+    vx:(Math.random()-0.5)*2.2, vy:-(0.8+Math.random()*2.5),
+    r:2+Math.random()*5, life:1,
+    decay:0.009+Math.random()*0.01,
+    grey:180+Math.random()*60});
+}
+
+let dustT=0,mistT=0,powT=0;
+function ambientSpawn(ts){
+  if(ts-dustT>140){ dustT=ts; spawnDust(); }
+  if(ts-mistT>220){ mistT=ts; spawnMist(); }
+  if(ts-powT>350){  powT=ts;  spawnPowder(); }
+}
+
+let lastPuff=0;
+document.addEventListener('mousemove',e=>{
+  if(exiting)return;
+  const now=Date.now();
+  if(now-lastPuff>60){
+    lastPuff=now;
+    const r=Math.random();
+    if(r<0.4)       spawnDust(e.clientX+(Math.random()-0.5)*20,e.clientY+(Math.random()-0.5)*20);
+    else if(r<0.72) spawnMist(e.clientX+(Math.random()-0.5)*16,e.clientY+(Math.random()-0.5)*16);
+    else            spawnPowder(e.clientX+(Math.random()-0.5)*12,e.clientY+(Math.random()-0.5)*12);
+  }
+},{passive:true});
+
+function drawParticles(ts){
+  pct.clearRect(0,0,W,H);
+  ambientSpawn(ts);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy;
+    p.vx*=0.992; p.vy*=0.995;
+    p.life-=p.decay;
+    if(p.life<=0||particles.length>600){particles.splice(i,1);continue;}
+    const a=Math.max(0,p.life);
+    pct.save();
+    if(p.type==='dust'){
+      pct.globalAlpha=a*0.7;
+      pct.beginPath(); pct.arc(p.x,p.y,p.r,0,Math.PI*2);
+      pct.fillStyle=`hsl(${p.hue},90%,70%)`; pct.fill();
+      pct.globalAlpha=a*0.22;
+      pct.beginPath(); pct.arc(p.x,p.y,p.r*2.5,0,Math.PI*2);
+      pct.fillStyle=`hsl(${p.hue},80%,60%)`; pct.fill();
+    } else if(p.type==='mist'){
+      pct.globalAlpha=a*0.3;
+      const mg=pct.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*2);
+      mg.addColorStop(0,'rgba(200,220,255,0.9)');
+      mg.addColorStop(0.5,'rgba(180,210,255,0.4)');
+      mg.addColorStop(1,'rgba(160,200,255,0)');
+      pct.fillStyle=mg; pct.beginPath(); pct.arc(p.x,p.y,p.r*2,0,Math.PI*2); pct.fill();
+    } else {
+      pct.globalAlpha=a*0.24;
+      const pg=pct.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*2.5);
+      pg.addColorStop(0,`rgba(${p.grey},${p.grey},${p.grey-10},0.9)`);
+      pg.addColorStop(0.4,`rgba(${p.grey},${p.grey},${p.grey-10},0.4)`);
+      pg.addColorStop(1,'rgba(200,190,170,0)');
+      pct.fillStyle=pg; pct.beginPath(); pct.arc(p.x,p.y,p.r*2.5,0,Math.PI*2); pct.fill();
+    }
+    pct.restore();
+  }
+}
+
+/* ══════════════════
+   MAIN LOOP
+══════════════════ */
+function loop(ts){
+  t+=0.012;
+  mouse.x+=(tgtMx-mouse.x)*0.09;
+  mouse.y+=(tgtMy-mouse.y)*0.09;
+  drawSky(); drawField(); drawParticles(ts);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* cursor */
+const cur=document.getElementById('cur'), ring=document.getElementById('cur-ring');
+document.addEventListener('mousemove',e=>{
+  cur.style.left=e.clientX+'px'; cur.style.top=e.clientY+'px';
+  ring.style.left=e.clientX+'px'; ring.style.top=e.clientY+'px';
+},{passive:true});
+document.addEventListener('mousedown',()=>{cur.style.width='18px';cur.style.height='18px';});
+document.addEventListener('mouseup',()=>{cur.style.width='9px';cur.style.height='9px';});
+
+/* exit */
+document.addEventListener('click',()=>{
+  if(exiting)return; exiting=true;
+  document.getElementById('flash').classList.add('go');
+  setTimeout(()=>{ window.location.href='home.html'; },1500);
+});
+</script>
+</body>
+</html>
